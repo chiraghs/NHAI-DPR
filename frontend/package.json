@@ -1,0 +1,9 @@
+{
+  "name": "nhai-dpr-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Basic frontend website for NHAI-DPR",
+  "scripts": {
+    "dev": "python3 -m http.server 3000"
+  }
+}

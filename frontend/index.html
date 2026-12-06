@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NHAI-DPR | Detailed Project Report Portal</title>
+  <link rel="stylesheet" href="src/styles/main.css">
+  <script type="module" src="src/js/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="index.html">
+        <span class="logo-mark" aria-hidden="true">NH</span>
+        <span>NHAI-DPR</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="index.html" aria-current="page">Overview</a></li>
+          <li><a href="#modules">Modules</a></li>
+          <li><a href="#projects">DPR Projects</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">National Highways Authority of India</p>
+          <h1>Detailed Project Report Workspace</h1>
+          <p class="lead">
+            A unified platform for structuring, reviewing, and tracking highway corridor
+            Detailed Project Reports from feasibility through technical approval.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#projects">View DPR Register</a>
+            <a class="button secondary" href="#modules">Explore Modules</a>
+          </div>
+        </div>
+
+        <aside class="status-card" aria-label="System status">
+          <h2>Platform Status</h2>
+          <dl class="status-list">
+            <div class="status-row">
+              <dt>Frontend</dt>
+              <dd><span class="badge ok">Ready</span></dd>
+            </div>
+            <div class="status-row">
+              <dt>Backend API</dt>
+              <dd><span id="api-status" class="badge neutral">Checking...</span></dd>
+            </div>
+            <div class="status-row">
+              <dt>Environment</dt>
+              <dd><code>v0.1.0</code></dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section id="modules" class="section">
+      <div class="container">
+        <h2>Core DPR Modules</h2>
+        <p class="section-intro">
+          Planned functional pillars for highway DPR preparation and appraisal.
+        </p>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Alignment &amp; Corridor</h3>
+            <p>
+              Track chainage, geometric design standards, right-of-way (RoW) widths,
+              and bypass/realignment options across highway packages.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Cost &amp; BOQ Estimation</h3>
+            <p>
+              Organize civil works quantities, structures, toll plazas, and utility
+              shifting estimates with versioned cost summaries.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Clearances &amp; Compliance</h3>
+            <p>
+              Monitor environmental, forest, railway ROB, and statutory approvals
+              required before bid invitation.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>Sample DPR Register</h2>
+            <p class="section-intro">
+              Placeholder corridor records (synced with backend when running).
+            </p>
+          </div>
+          <search>
+            <form class="filter-form" id="dpr-filter-form">
+              <label for="dpr-search" class="visually-hidden">Filter DPR projects</label>
+              <input
+                type="search"
+                id="dpr-search"
+                name="q"
+                placeholder="Filter by corridor, state, or stage..."
+              >
+            </form>
+          </search>
+        </div>
+
+        <div class="table-wrap" role="region" aria-label="DPR projects table" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Corridor</th>
+                <th scope="col">Project Title</th>
+                <th scope="col">State</th>
+                <th scope="col">Length (km)</th>
+                <th scope="col">Stage</th>
+              </tr>
+            </thead>
+            <tbody id="dpr-table-body">
+              <tr>
+                <td><code>NH-48-KA-04</code></td>
+                <td>6-Laning of Chitradurga–Davanagere Corridor</td>
+                <td>Karnataka</td>
+                <td>72.5</td>
+                <td><span class="stage-pill">Technical Review</span></td>
+              </tr>
+              <tr>
+                <td><code>NH-44-TS-02</code></td>
+                <td>4-Lane Bypass &amp; Grade Separator Package</td>
+                <td>Telangana</td>
+                <td>41.8</td>
+                <td><span class="stage-pill">Alignment Approved</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="container">
+        <h2>Application Structure</h2>
+        <div class="card-grid two-col">
+          <article class="card">
+            <h3>Frontend</h3>
+            <p>
+              Located in <code>frontend/</code>. Built with semantic HTML, layered modern CSS,
+              and modular ES JavaScript ready to connect to the REST API.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Backend</h3>
+            <p>
+              Located in <code>backend/</code>. Structured with FastAPI, Pydantic models,
+              versioned <code>/api/v1</code> routers, and a service layer.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>NHAI-DPR Portal &mdash; Initial Application Structure</p>
+      <p>Frontend &amp; Backend Skeleton</p>
+    </div>
+  </footer>
+</body>
+</html>
