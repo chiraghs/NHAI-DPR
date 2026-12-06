@@ -3,16 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NHAI-DPR | Detailed Project Report Portal</title>
+  <title>NHAI-DPR | Automated DPR Review &amp; Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="src/styles/main.css">
   <script type="module" src="src/js/main.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <div class="tricolor-bar" aria-hidden="true"></div>
+
+  <header class="site-header glass-panel">
     <div class="header-inner">
       <a class="site-logo" href="index.html">
         <span class="logo-mark" aria-hidden="true">NH</span>
-        <span>NHAI-DPR</span>
+        <span class="logo-text">
+          <span class="logo-title">NHAI-DPR</span>
+          <span class="logo-sub">Evidence-Linked Review</span>
+        </span>
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -32,155 +40,162 @@
         </button>
 
         <ul id="site-menu" class="site-menu" popover="auto">
-          <li><a href="index.html" aria-current="page">Overview</a></li>
-          <li><a href="#modules">Modules</a></li>
-          <li><a href="#projects">DPR Projects</a></li>
-          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#dashboard" aria-current="page">Dashboard</a></li>
+          <li><a href="#upload">Upload &amp; Pipeline</a></li>
+          <li><a href="#findings">Findings</a></li>
+          <li><a href="#evidence">Evidence Viewer</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">National Highways Authority of India</p>
-          <h1>Detailed Project Report Workspace</h1>
-          <p class="lead">
-            A unified platform for structuring, reviewing, and tracking highway corridor
-            Detailed Project Reports from feasibility through technical approval.
-          </p>
+    <section class="notice-strip" aria-label="Governance notice">
+      <div class="container notice-inner">
+        <span class="pill pill-saffron">Machine-generated, for officer review</span>
+        <span class="notice-text">
+          Rules decide, LLMs assist &middot; Every number traced to document, page &amp; bounding box &middot; Local LLM ready (Ollama)
+        </span>
+        <span id="api-status" class="pill pill-neutral">API: Checking...</span>
+      </div>
+    </section>
+
+    <section id="dashboard" class="section">
+      <div class="container">
+        <div class="section-top">
+          <div>
+            <p class="eyebrow">National Highways Authority of India</p>
+            <h1>DPR Technical Appraisal Dashboard</h1>
+            <p class="lead">
+              Deterministic chainage, BOQ, geometry, and cross-document checks with
+              grounded evidence provenance.
+            </p>
+          </div>
           <div class="hero-actions">
-            <a class="button primary" href="#projects">View DPR Register</a>
-            <a class="button secondary" href="#modules">Explore Modules</a>
+            <button type="button" id="export-json-btn" class="button secondary">Export JSON</button>
+            <button type="button" id="export-csv-btn" class="button primary">Export CSV</button>
           </div>
         </div>
 
-        <aside class="status-card" aria-label="System status">
-          <h2>Platform Status</h2>
-          <dl class="status-list">
-            <div class="status-row">
-              <dt>Frontend</dt>
-              <dd><span class="badge ok">Ready</span></dd>
-            </div>
-            <div class="status-row">
-              <dt>Backend API</dt>
-              <dd><span id="api-status" class="badge neutral">Checking...</span></dd>
-            </div>
-            <div class="status-row">
-              <dt>Environment</dt>
-              <dd><code>v0.1.0</code></dd>
-            </div>
-          </dl>
-        </aside>
-      </div>
-    </section>
-
-    <section id="modules" class="section">
-      <div class="container">
-        <h2>Core DPR Modules</h2>
-        <p class="section-intro">
-          Planned functional pillars for highway DPR preparation and appraisal.
-        </p>
-        <div class="card-grid">
-          <article class="card">
-            <h3>Alignment &amp; Corridor</h3>
-            <p>
-              Track chainage, geometric design standards, right-of-way (RoW) widths,
-              and bypass/realignment options across highway packages.
-            </p>
+        <div class="kpi-grid">
+          <article class="glass-panel kpi-card kpi-critical">
+            <p class="kpi-label">Critical</p>
+            <p class="kpi-value" id="count-critical">1</p>
+            <p class="kpi-hint">Approval / safety / mandatory</p>
           </article>
-          <article class="card">
-            <h3>Cost &amp; BOQ Estimation</h3>
-            <p>
-              Organize civil works quantities, structures, toll plazas, and utility
-              shifting estimates with versioned cost summaries.
-            </p>
+          <article class="glass-panel kpi-card kpi-major">
+            <p class="kpi-label">Major</p>
+            <p class="kpi-value" id="count-major">1</p>
+            <p class="kpi-hint">Cost or design inconsistency</p>
           </article>
-          <article class="card">
-            <h3>Clearances &amp; Compliance</h3>
-            <p>
-              Monitor environmental, forest, railway ROB, and statutory approvals
-              required before bid invitation.
-            </p>
+          <article class="glass-panel kpi-card kpi-minor">
+            <p class="kpi-label">Minor</p>
+            <p class="kpi-value" id="count-minor">1</p>
+            <p class="kpi-hint">Small discrepancy</p>
+          </article>
+          <article class="glass-panel kpi-card kpi-accepted">
+            <p class="kpi-label">Reviewed</p>
+            <p class="kpi-value" id="count-reviewed">0</p>
+            <p class="kpi-hint">Accepted / Rejected by officer</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="projects" class="section section-alt">
+    <section id="upload" class="section section-alt">
       <div class="container">
-        <div class="section-header">
+        <h2>Upload &amp; Processing Pipeline</h2>
+        <p class="section-intro">
+          Stage a DPR package (folder or PDFs) to preview automatic document classification before running extraction and rule checks.
+        </p>
+
+        <div class="pipeline-steps" aria-label="Processing pipeline">
+          <span class="step-chip active">1. Upload</span>
+          <span class="step-chip active">2. Classify</span>
+          <span class="step-chip">3. Extract (PDF/OCR/GAD)</span>
+          <span class="step-chip">4. Normalize</span>
+          <span class="step-chip">5. Rule Engine</span>
+          <span class="step-chip">6. Observations</span>
+          <span class="step-chip">7. Officer Review</span>
+        </div>
+
+        <div class="glass-panel upload-box">
+          <div class="upload-controls">
+            <label for="dpr-files" class="button primary">Select DPR Files (PDF / ZIP / DXF)</label>
+            <input id="dpr-files" type="file" multiple accept=".pdf,.zip,.dxf,.xlsx,.csv" class="visually-hidden">
+            <span id="upload-summary" class="upload-summary">No files selected — showing sample NH-48 / NH-44 observations below.</span>
+          </div>
+          <ul id="classified-files" class="classified-list" aria-live="polite"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="findings" class="section">
+      <div class="container">
+        <div class="section-top">
           <div>
-            <h2>Sample DPR Register</h2>
-            <p class="section-intro">
-              Placeholder corridor records (synced with backend when running).
-            </p>
+            <h2>Findings Register</h2>
+            <p class="section-intro">Select any observation to inspect page &amp; bounding-box evidence.</p>
           </div>
           <search>
-            <form class="filter-form" id="dpr-filter-form">
-              <label for="dpr-search" class="visually-hidden">Filter DPR projects</label>
-              <input
-                type="search"
-                id="dpr-search"
-                name="q"
-                placeholder="Filter by corridor, state, or stage..."
-              >
+            <form class="filter-bar" id="filter-form">
+              <label for="search-input" class="visually-hidden">Search findings</label>
+              <input id="search-input" type="search" placeholder="Search ID, title, doc, chainage...">
+
+              <label for="severity-filter" class="visually-hidden">Filter by severity</label>
+              <select id="severity-filter">
+                <option value="All">All Severities</option>
+                <option value="Critical">Critical</option>
+                <option value="Major">Major</option>
+                <option value="Minor">Minor</option>
+                <option value="Advisory">Advisory</option>
+              </select>
             </form>
           </search>
         </div>
 
-        <div class="table-wrap" role="region" aria-label="DPR projects table" tabindex="0">
+        <div class="glass-panel table-wrap" role="region" aria-label="Findings table" tabindex="0">
           <table>
             <thead>
               <tr>
-                <th scope="col">Corridor</th>
-                <th scope="col">Project Title</th>
-                <th scope="col">State</th>
-                <th scope="col">Length (km)</th>
-                <th scope="col">Stage</th>
+                <th scope="col">ID</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Category</th>
+                <th scope="col">Observation</th>
+                <th scope="col">Confidence</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
-            <tbody id="dpr-table-body">
-              <tr>
-                <td><code>NH-48-KA-04</code></td>
-                <td>6-Laning of Chitradurga–Davanagere Corridor</td>
-                <td>Karnataka</td>
-                <td>72.5</td>
-                <td><span class="stage-pill">Technical Review</span></td>
-              </tr>
-              <tr>
-                <td><code>NH-44-TS-02</code></td>
-                <td>4-Lane Bypass &amp; Grade Separator Package</td>
-                <td>Telangana</td>
-                <td>41.8</td>
-                <td><span class="stage-pill">Alignment Approved</span></td>
-              </tr>
-            </tbody>
+            <tbody id="findings-tbody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="architecture" class="section">
+    <section id="evidence" class="section section-alt">
       <div class="container">
-        <h2>Application Structure</h2>
-        <div class="card-grid two-col">
-          <article class="card">
-            <h3>Frontend</h3>
-            <p>
-              Located in <code>frontend/</code>. Built with semantic HTML, layered modern CSS,
-              and modular ES JavaScript ready to connect to the REST API.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Backend</h3>
-            <p>
-              Located in <code>backend/</code>. Structured with FastAPI, Pydantic models,
-              versioned <code>/api/v1</code> routers, and a service layer.
-            </p>
-          </article>
+        <h2>Evidence Viewer &amp; Officer Review</h2>
+        <p class="section-intro">
+          Side-by-side source provenance, clause reference, and audit trail.
+        </p>
+
+        <div class="evidence-layout">
+          <article class="glass-panel evidence-detail" id="evidence-detail" aria-live="polite"></article>
+
+          <aside class="glass-panel review-panel">
+            <h3>Officer Review Action</h3>
+            <p class="review-note">Decisions are recorded in the audit log below.</p>
+            <div class="review-buttons">
+              <button type="button" class="button btn-accept" id="btn-accept">Accept</button>
+              <button type="button" class="button btn-reject" id="btn-reject">Reject</button>
+            </div>
+            <label for="officer-comment" class="comment-label">Officer Note / Justification</label>
+            <textarea id="officer-comment" rows="3" placeholder="Add verification note or IRC clause remark..."></textarea>
+            <button type="button" class="button secondary full-width" id="btn-save-comment">Save Note</button>
+
+            <h4>Audit Trail</h4>
+            <ul id="audit-log" class="audit-log"></ul>
+          </aside>
         </div>
       </div>
     </section>
@@ -188,8 +203,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>NHAI-DPR Portal &mdash; Initial Application Structure</p>
-      <p>Frontend &amp; Backend Skeleton</p>
+      <p>NHAI-DPR Automated Review Platform &middot; Rules Decide, LLMs Assist</p>
+      <p>Machine-generated, for officer review.</p>
     </div>
   </footer>
 </body>

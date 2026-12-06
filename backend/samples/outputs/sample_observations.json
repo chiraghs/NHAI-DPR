@@ -1,0 +1,30 @@
+[
+  {
+    "id": "OBS-0042",
+    "category": "Technical schedule",
+    "severity": "Major",
+    "title": "Bridge chainage mismatch",
+    "finding": "Schedule lists Minor Bridge at 45+200; GAD shows 45+320.",
+    "evidence": [
+      {
+        "doc": "TechSchedule.pdf",
+        "page": 4,
+        "ref": "Table 2, row 7",
+        "value": "45+200",
+        "bbox": [112.4, 340.0, 298.6, 358.2]
+      },
+      {
+        "doc": "GAD_12.pdf",
+        "page": 1,
+        "ref": "Title block",
+        "value": "45+320",
+        "bbox": [410.0, 680.5, 535.2, 702.0]
+      }
+    ],
+    "requirement": "NHAI/IRC reference, clause",
+    "suggested_action": "Reconcile with survey; correct the schedule or drawing.",
+    "confidence": 0.93,
+    "status": "Pending officer review",
+    "notice": "Machine-generated, for officer review."
+  }
+]

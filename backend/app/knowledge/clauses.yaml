@@ -1,0 +1,32 @@
+# Versioned Reference Library (populate thresholds from licensed IRC / MoRTH copies)
+version: "0.1.0"
+rules:
+  - rule_id: GEO-001
+    parameter: minimum_horizontal_radius
+    depends_on: [design_speed, terrain]
+    source: "IRC:73 / IRC:SP:84, Cl. <fill from licensed copy>"
+    severity_default: Major
+
+  - rule_id: GEO-002
+    parameter: ruling_gradient
+    depends_on: [terrain, design_speed]
+    source: "IRC:73 / IRC:SP:84, Cl. <fill from licensed copy>"
+    severity_default: Major
+
+  - rule_id: XSEC-001
+    parameter: carriageway_and_shoulder_width
+    depends_on: [lane_configuration, highway_class]
+    source: "IRC:SP:84 / IRC:SP:87, Cl. <fill from licensed copy>"
+    severity_default: Critical
+
+  - rule_id: PAV-001
+    parameter: crust_thickness_vs_msa
+    depends_on: [design_msa, subgrade_cbr]
+    source: "IRC:37, Cl. <fill from licensed copy>"
+    severity_default: Critical
+
+  - rule_id: STR-001
+    parameter: vertical_clearance_underpass
+    depends_on: [structure_type]
+    source: "IRC:5 / IRC:SP:84, Cl. <fill from licensed copy>"
+    severity_default: Critical
