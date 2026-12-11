@@ -18,6 +18,8 @@ class ChainageSegment(BaseModel):
     stated_length_m: float | None = None
     doc: str = "MainReport.pdf"
     page: int = 1
+    ref: str | None = None
+    bbox: list[float] | None = None
 
 
 class Structure(BaseModel):
@@ -31,6 +33,7 @@ class Structure(BaseModel):
     doc: str = "TechSchedule.pdf"
     page: int = 1
     ref: str | None = None
+    bbox: list[float] | None = None
 
 
 class BOQItem(BaseModel):
@@ -43,6 +46,7 @@ class BOQItem(BaseModel):
     doc: str = "BOQ.pdf"
     page: int = 1
     ref: str | None = None
+    bbox: list[float] | None = None
 
 
 class DesignParam(BaseModel):
@@ -51,6 +55,8 @@ class DesignParam(BaseModel):
     unit: str
     doc: str
     page: int = 1
+    ref: str | None = None
+    bbox: list[float] | None = None
 
 
 class TrafficData(BaseModel):
@@ -59,3 +65,5 @@ class TrafficData(BaseModel):
     design_msa: float | None = None
     doc: str = "TrafficReport.pdf"
     page: int = 1
+    ref: str | None = None
+    bbox: list[float] | None = None

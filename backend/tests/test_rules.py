@@ -1,8 +1,11 @@
 import unittest
 
-from app.entities.models import BOQItem, ChainageSegment
+from app.entities.models import BOQItem, ChainageSegment, DesignParam, Structure
+from app.observations.builder import build_observations
 from app.rules.boq import check_boq_items
 from app.rules.chainage import check_chainage_segments
+from app.rules.crossdoc import check_cross_document_consistency
+from app.rules.geometry import check_geometry_params
 
 
 class TestRules(unittest.TestCase):
@@ -22,3 +25,14 @@ class TestRules(unittest.TestCase):
         obs = check_boq_items(items)
         self.assertEqual(len(obs), 1)
         self.assertEqual(obs[0].title, "BOQ line-item arithmetic mismatch")
+
+    def test_crossdoc_and_geometry_with_builder(self) -> None:
+        sched = [Structure(structure_id="MNB-1", structure_type="Minor Bridge", chainage_m=45200.0)]
+        gad = [Structure(structure_id="MNB-1", structure_type="Minor Bridge", chainage_m=45320.0, doc="GAD_12.pdf")]
+        params = [DesignParam(name="minimum_horizontal_radius", value=250.0, unit="m", doc="MainReport.pdf")]
+
+        raw = check_cross_document_consistency(sched, gad) + check_geometry_params(params)
+        built = build_observations(raw)
+        self.assertEqual(len(built), 2)
+        self.assertEqual(built[0].id, "OBS-0001")
+        self.assertEqual(built[1].id, "OBS-0002")

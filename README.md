@@ -13,31 +13,37 @@ Evidence-linked, deterministic-first DPR review platform for the **National High
 ## Architecture Pipeline
 
 ```
-Upload → Classify → Extract (text / tables / OCR / drawings) → Normalize
-  → Entity Store → Rule Engine + LLM-Assisted Matching
-  → Observation Generator (severity, evidence, clause, action)
-  → Review UI → Export (Excel / PDF / DOCX)
+Upload → Classify → Extract (PDF / Excel / OCR / Drawings) → Normalize
+  → Entity Builders → Rule Engine + LLM-Assisted Matching
+  → Observation Builder (severity, evidence, clause, action)
+  → SQLite Store & Audit Log → Review UI → Export (JSON / CSV / XLSX)
 ```
 
 ## Repository Layout
 
 ```
 NHAI-DPR/
-├── frontend/                   # Vaani-inspired Review UI (Dashboard, Upload, Findings, Evidence Viewer)
+├── frontend/
+│   ├── index.html              # DPR Technical Appraisal Dashboard & Evidence Viewer
+│   └── src/
+│       ├── js/                 # main.js, config.js, api.js, evidence.js
+│       └── styles/             # main.css
 ├── backend/
 │   ├── app/
-│   │   ├── api/                # FastAPI routes (/api/v1)
-│   │   ├── ingest/             # Document classification & page index
-│   │   ├── extract/            # PyMuPDF, pdfplumber, OCR, drawing extraction
-│   │   ├── normalize/          # Chainage, units, structure names, Indian numbers
-│   │   ├── entities/           # Project, ChainageSegment, Structure, BOQItem, DesignParam
-│   │   ├── rules/              # Deterministic rules (chainage, boq, geometry, completeness, crossdoc)
-│   │   ├── knowledge/          # Versioned IRC/MoRTH YAML clause library + retrieval
-│   │   ├── llm/                # Bounded LLM prompts, schemas, grounding verifier
-│   │   ├── observations/       # Observation builder & severity model
-│   │   └── export/             # Excel, PDF, DOCX exporters
-│   ├── tests/                  # Unit tests per rule, normalizer, and grounding verifier
-│   ├── docs/                   # Architecture & validation documentation
+│   │   ├── api/v1/             # health, dpr, projects, documents, observations, export
+│   │   ├── core/               # config.py, db.py (SQLite3 + audit_log)
+│   │   ├── ingest/             # classifier.py, upload.py, pipeline.py
+│   │   ├── extract/            # pdf, table, excel, ocr, drawing extractors
+│   │   ├── normalize/          # chainage, units, structure names, Indian numbers
+│   │   ├── entities/           # models.py, builders.py
+│   │   ├── rules/              # chainage, boq, geometry, completeness, crossdoc
+│   │   ├── knowledge/          # Versioned IRC/MoRTH YAML clause library
+│   │   ├── llm/                # client.py (Ollama), prompts.py, grounding.py
+│   │   ├── observations/       # models.py, builder.py, severity.py
+│   │   └── export/             # JSON, CSV, and XLSX exporters
+│   ├── scripts/                # make_synthetic_dpr.py, evaluate.py
+│   ├── tests/                  # Unit tests for normalizers, rules, and grounding
+│   ├── docs/                   # AUDIT, ARCHITECTURE, VALIDATION_LOGIC, EVALUATION, LIMITATIONS
 │   └── samples/outputs/        # Sample machine-generated findings (no restricted source data)
 ├── .gitignore
 └── README.md
@@ -56,11 +62,12 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Run tests:
+Run tests and synthetic evaluation:
 
 ```bash
 cd backend
-pytest
+python3 -m unittest discover -s tests -v
+python3 scripts/evaluate.py
 ```
 
 ### Frontend

@@ -1,58 +1,14 @@
+import { fetchObservations, getExportUrl, submitReviewAction, uploadDprFiles } from "./api.js";
+import { DEFAULT_OBSERVATIONS } from "./config.js";
+import { renderEvidencePanel } from "./evidence.js";
+
 if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
   import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js");
 }
 
-const API_BASE = "http://localhost:8000/api/v1";
-
-const DEFAULT_OBSERVATIONS = [
-  {
-    id: "OBS-0042",
-    category: "Technical schedule",
-    severity: "Major",
-    title: "Bridge chainage mismatch",
-    finding: "Schedule lists Minor Bridge at 45+200; GAD shows 45+320.",
-    evidence: [
-      { doc: "TechSchedule.pdf", page: 4, ref: "Table 2, row 7", value: "45+200", bbox: [112.4, 340.0, 298.6, 358.2] },
-      { doc: "GAD_12.pdf", page: 1, ref: "Title block", value: "45+320", bbox: [410.0, 680.5, 535.2, 702.0] },
-    ],
-    requirement: "NHAI/IRC reference, clause",
-    suggested_action: "Reconcile with survey; correct the schedule or drawing.",
-    confidence: 0.93,
-    status: "Pending officer review",
-  },
-  {
-    id: "OBS-0043",
-    category: "BOQ & Estimate",
-    severity: "Critical",
-    title: "BOQ line-item arithmetic mismatch",
-    finding: "Item 4.02 (DBM): 12,400 cum × ₹8,450 = ₹10,47,80,000, but stated amount is ₹11,47,80,000.",
-    evidence: [
-      { doc: "BOQ_Civil.pdf", page: 11, ref: "Item 4.02, row 14", value: "qty=12400, rate=8450, amount=114780000", bbox: [72.0, 412.0, 520.0, 430.0] },
-    ],
-    requirement: "MoRTH / NHAI BOQ Arithmetic Check",
-    suggested_action: "Recalculate line-item amount and revise BOQ abstract.",
-    confidence: 0.99,
-    status: "Pending officer review",
-  },
-  {
-    id: "OBS-0044",
-    category: "Chainage",
-    severity: "Minor",
-    title: "Chainage gap between segments",
-    finding: "Gap of 150.0 m between Package-I end (24+500) and Package-II start (24+650).",
-    evidence: [
-      { doc: "MainReport_Ch2.pdf", page: 8, ref: "Table 2.1", value: "24+500", bbox: [90.0, 210.0, 220.0, 226.0] },
-      { doc: "MainReport_Ch2.pdf", page: 8, ref: "Table 2.1", value: "24+650", bbox: [90.0, 230.0, 220.0, 246.0] },
-    ],
-    requirement: "NHAI DPR Continuous Chainage",
-    suggested_action: "Document chainage equation for existing ROB approach.",
-    confidence: 0.96,
-    status: "Pending officer review",
-  },
-];
-
 let observations = structuredClone(DEFAULT_OBSERVATIONS);
 let selectedId = observations[0].id;
+let backendOnline = false;
 const auditEntries = [];
 
 function setupResponsiveNav() {
@@ -147,35 +103,7 @@ function renderTable() {
 function renderEvidence() {
   const panel = document.getElementById("evidence-detail");
   const obs = observations.find((item) => item.id === selectedId) ?? observations[0];
-  if (!obs) return;
-
-  const cards = obs.evidence
-    .map(
-      (ev) => `
-      <div class="evidence-box">
-        <p class="doc-name">${ev.doc} &middot; Page ${ev.page}</p>
-        <p>Ref: ${ev.ref ?? "—"}</p>
-        <p>Extracted: <code>${ev.value}</code></p>
-        ${ev.bbox ? `<span class="bbox-chip">bbox: [${ev.bbox.join(", ")}]</span>` : ""}
-      </div>
-    `
-    )
-    .join("");
-
-  panel.innerHTML = `
-    <div class="section-top">
-      <div>
-        <span class="sev-badge sev-${obs.severity}">${obs.severity}</span>
-        <code>${obs.id}</code>
-        <h3>${obs.title}</h3>
-      </div>
-      <span class="pill pill-neutral">${obs.status}</span>
-    </div>
-    <p>${obs.finding}</p>
-    <div class="evidence-cards">${cards}</div>
-    <p><strong>Requirement:</strong> ${obs.requirement}</p>
-    <p><strong>Suggested Action:</strong> ${obs.suggested_action}</p>
-  `;
+  renderEvidencePanel(panel, obs);
 }
 
 function recordAudit(message) {
@@ -188,6 +116,7 @@ function setupReviewActions() {
   const updateStatus = async (status) => {
     const obs = observations.find((item) => item.id === selectedId);
     if (!obs) return;
+    const note = document.getElementById("officer-comment")?.value.trim() ?? "";
     obs.status = status;
     recordAudit(`${obs.id} marked "${status}"`);
     updateCounts();
@@ -195,11 +124,7 @@ function setupReviewActions() {
     renderEvidence();
 
     try {
-      await fetch(`${API_BASE}/observations/${obs.id}/review`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
+      await submitReviewAction(obs.id, status, note);
     } catch {
       // Offline preview mode keeps local state updated
     }
@@ -222,7 +147,7 @@ function setupUploadPreview() {
   const list = document.getElementById("classified-files");
   if (!input || !summary || !list) return;
 
-  input.addEventListener("change", () => {
+  input.addEventListener("change", async () => {
     const files = Array.from(input.files ?? []);
     summary.textContent = files.length
       ? `${files.length} file(s) staged and classified.`
@@ -233,6 +158,16 @@ function setupUploadPreview() {
           `<li class="classified-item"><span>${file.name}</span><span class="pill pill-neutral">${classifyLocally(file.name)}</span></li>`
       )
       .join("");
+
+    if (backendOnline && files.length > 0) {
+      try {
+        const res = await uploadDprFiles("NH-48-KA-04", files);
+        summary.textContent = `Processed ${res.files_processed} file(s); ${res.observations_generated} observation(s) generated.`;
+        await syncBackend();
+      } catch {
+        // Keep local classification preview if upload fails
+      }
+    }
   });
 }
 
@@ -248,10 +183,18 @@ function setupExports() {
   };
 
   document.getElementById("export-json-btn")?.addEventListener("click", () => {
+    if (backendOnline) {
+      window.open(getExportUrl("json"), "_blank");
+      return;
+    }
     download("nhai_dpr_observations.json", JSON.stringify(observations, null, 2), "application/json");
   });
 
   document.getElementById("export-csv-btn")?.addEventListener("click", () => {
+    if (backendOnline) {
+      window.open(getExportUrl("csv"), "_blank");
+      return;
+    }
     const header = "id,severity,category,title,finding,status";
     const rows = observations.map((o) =>
       [o.id, o.severity, o.category, o.title, o.finding, o.status]
@@ -260,21 +203,29 @@ function setupExports() {
     );
     download("nhai_dpr_observations.csv", [header, ...rows].join("\n"), "text/csv");
   });
+
+  document.getElementById("export-xlsx-btn")?.addEventListener("click", () => {
+    if (backendOnline) {
+      window.open(getExportUrl("xlsx"), "_blank");
+    } else {
+      recordAudit("XLSX export requires the FastAPI backend to be running.");
+    }
+  });
 }
 
 async function syncBackend() {
   const statusEl = document.getElementById("api-status");
   try {
-    const res = await fetch(`${API_BASE}/observations`, { signal: AbortSignal.timeout(2000) });
-    if (!res.ok) throw new Error("API error");
-    const data = await res.json();
+    const data = await fetchObservations();
     if (Array.isArray(data) && data.length > 0) {
       observations = data;
       selectedId = observations[0].id;
     }
+    backendOnline = true;
     statusEl.textContent = "API: Connected";
     statusEl.className = "pill pill-green";
   } catch {
+    backendOnline = false;
     statusEl.textContent = "API: Offline Preview";
     statusEl.className = "pill pill-neutral";
   }

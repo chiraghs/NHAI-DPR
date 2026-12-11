@@ -1,15 +1,18 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.core.db import db
 from app.ingest.classifier import classify_document
 from app.observations.models import EvidenceItem, Observation, ReviewStatus
 
 router = APIRouter()
+_DEFAULT_PROJECT_ID = "NH-48-KA-04"
 
 
 class ReviewAction(BaseModel):
     status: ReviewStatus
     comment: str = ""
+    actor: str = "officer"
 
 
 class ClassifyRequest(BaseModel):
@@ -83,20 +86,32 @@ _SAMPLE_OBSERVATIONS: list[Observation] = [
 ]
 
 
+def _ensure_seeded() -> None:
+    if not db.list_observations():
+        db.save_observations(_DEFAULT_PROJECT_ID, [o.model_dump() for o in _SAMPLE_OBSERVATIONS])
+
+
 @router.get("", response_model=list[Observation])
-def list_observations() -> list[Observation]:
+def list_observations(project_id: str | None = None) -> list[Observation]:
     """Return machine-generated observations for officer review."""
-    return _SAMPLE_OBSERVATIONS
+    _ensure_seeded()
+    return [Observation(**row) for row in db.list_observations(project_id=project_id)]
+
+
+@router.get("/audit")
+def get_audit_log(project_id: str | None = None) -> list[dict]:
+    """Return officer review audit log entries."""
+    return db.list_audit_log(project_id=project_id)
 
 
 @router.post("/{obs_id}/review", response_model=Observation)
 def review_observation(obs_id: str, action: ReviewAction) -> Observation:
-    """Update officer review status for an observation."""
-    for obs in _SAMPLE_OBSERVATIONS:
-        if obs.id == obs_id:
-            obs.status = action.status
-            return obs
-    raise HTTPException(status_code=404, detail=f"Observation {obs_id} not found")
+    """Update officer review status and record audit log entry."""
+    _ensure_seeded()
+    updated = db.update_observation_status(obs_id, action.status, action.comment, action.actor)
+    if not updated:
+        raise HTTPException(status_code=404, detail=f"Observation {obs_id} not found")
+    return Observation(**updated)
 
 
 @router.post("/classify")
