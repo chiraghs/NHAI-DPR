@@ -245,5 +245,29 @@ class Database:
                 (run_id, project_id, stage, status, json.dumps(details), _utc_now()),
             )
 
+    def list_pipeline_runs(self, project_id: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if project_id:
+                rows = conn.execute(
+                    "SELECT * FROM pipeline_runs WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?",
+                    (project_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM pipeline_runs ORDER BY updated_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            result: list[dict[str, Any]] = []
+            for r in rows:
+                item = dict(r)
+                item["details"] = json.loads(item.pop("details_json"))
+                result.append(item)
+            return result
+
+    def get_document(self, doc_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
+            return dict(row) if row else None
+
 
 db = Database()

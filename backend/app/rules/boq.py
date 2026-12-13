@@ -43,6 +43,7 @@ def check_boq_items(
                             page=item.page,
                             ref=item.ref or item.code,
                             value=f"qty={item.qty}, rate={item.rate}, amount={item.amount}",
+                            bbox=item.bbox,
                         )
                     ],
                     requirement="MoRTH / NHAI BOQ Arithmetic Check",
@@ -66,8 +67,8 @@ def check_boq_items(
                             f"similarity with matching unit ({first.unit})."
                         ),
                         evidence=[
-                            EvidenceItem(doc=first.doc, page=first.page, ref=first.code, value=first.description),
-                            EvidenceItem(doc=second.doc, page=second.page, ref=second.code, value=second.description),
+                            EvidenceItem(doc=first.doc, page=first.page, ref=first.ref or first.code, value=first.description, bbox=first.bbox),
+                            EvidenceItem(doc=second.doc, page=second.page, ref=second.ref or second.code, value=second.description, bbox=second.bbox),
                         ],
                         requirement="NHAI BOQ Non-Duplication Check",
                         suggested_action="Confirm whether items belong to distinct packages or merge duplicates.",

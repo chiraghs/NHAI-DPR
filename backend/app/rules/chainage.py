@@ -33,8 +33,9 @@ def check_chainage_segments(
                         EvidenceItem(
                             doc=seg.doc,
                             page=seg.page,
-                            ref=seg.segment_id,
+                            ref=seg.ref or seg.segment_id,
                             value=f"{format_chainage(seg.start_m)} to {format_chainage(seg.end_m)}",
+                            bbox=seg.bbox,
                         )
                     ],
                     requirement="NHAI DPR Alignment Consistency",
@@ -58,8 +59,9 @@ def check_chainage_segments(
                         EvidenceItem(
                             doc=seg.doc,
                             page=seg.page,
-                            ref=seg.segment_id,
+                            ref=seg.ref or seg.segment_id,
                             value=f"stated={seg.stated_length_m:.1f}m, computed={computed_len:.1f}m",
+                            bbox=seg.bbox,
                         )
                     ],
                     requirement="NHAI DPR Chainage Arithmetic",
@@ -83,8 +85,8 @@ def check_chainage_segments(
                         f"(overlap of {abs(delta):.1f} m)."
                     ),
                     evidence=[
-                        EvidenceItem(doc=prev.doc, page=prev.page, ref=prev.segment_id, value=format_chainage(prev.end_m)),
-                        EvidenceItem(doc=curr.doc, page=curr.page, ref=curr.segment_id, value=format_chainage(curr.start_m)),
+                        EvidenceItem(doc=prev.doc, page=prev.page, ref=prev.ref or prev.segment_id, value=format_chainage(prev.end_m), bbox=prev.bbox),
+                        EvidenceItem(doc=curr.doc, page=curr.page, ref=curr.ref or curr.segment_id, value=format_chainage(curr.start_m), bbox=curr.bbox),
                     ],
                     requirement="NHAI DPR Continuous Chainage",
                     suggested_action="Eliminate overlapping chainage or document chainage equation.",
@@ -103,8 +105,8 @@ def check_chainage_segments(
                         f"and {curr.segment_id} ({format_chainage(curr.start_m)})."
                     ),
                     evidence=[
-                        EvidenceItem(doc=prev.doc, page=prev.page, ref=prev.segment_id, value=format_chainage(prev.end_m)),
-                        EvidenceItem(doc=curr.doc, page=curr.page, ref=curr.segment_id, value=format_chainage(curr.start_m)),
+                        EvidenceItem(doc=prev.doc, page=prev.page, ref=prev.ref or prev.segment_id, value=format_chainage(prev.end_m), bbox=prev.bbox),
+                        EvidenceItem(doc=curr.doc, page=curr.page, ref=curr.ref or curr.segment_id, value=format_chainage(curr.start_m), bbox=curr.bbox),
                     ],
                     requirement="NHAI DPR Continuous Chainage",
                     suggested_action="Account for missing stretch or document bypass/realignment equation.",
@@ -163,6 +165,7 @@ def check_structures_in_stretch(
                             page=st.page,
                             ref=st.ref or st.structure_id,
                             value=format_chainage(st.chainage_m),
+                            bbox=st.bbox,
                         )
                     ],
                     requirement="NHAI Technical Schedule Validation",
