@@ -33,3 +33,5 @@ inventory.py
 peek.py
 peek_pp.py
 *.findings.json
+backend/local_outputs/
+local_outputs/
