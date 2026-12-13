@@ -86,11 +86,19 @@ class Database:
                     observation_id TEXT,
                     actor TEXT NOT NULL,
                     action TEXT NOT NULL,
+                    old_status TEXT,
+                    new_status TEXT,
                     comment TEXT DEFAULT '',
                     created_at TEXT NOT NULL
                 );
                 """
             )
+            # Lightweight migration for existing databases created before old_status/new_status
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(audit_log)").fetchall()}
+            if "old_status" not in cols:
+                conn.execute("ALTER TABLE audit_log ADD COLUMN old_status TEXT")
+            if "new_status" not in cols:
+                conn.execute("ALTER TABLE audit_log ADD COLUMN new_status TEXT")
 
     def upsert_project(self, project: dict[str, Any]) -> None:
         with self.connect() as conn:
@@ -158,6 +166,7 @@ class Database:
                     INSERT INTO observations (id, project_id, category, severity, title, finding, evidence_json, requirement, suggested_action, confidence, status, notice, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
+                        project_id=excluded.project_id,
                         category=excluded.category,
                         severity=excluded.severity,
                         title=excluded.title,
@@ -177,7 +186,7 @@ class Database:
                         obs["title"],
                         obs["finding"],
                         json.dumps(obs.get("evidence", [])),
-                        obs["requirement"],
+                        json.dumps(obs["requirement"]) if isinstance(obs.get("requirement"), dict) else str(obs["requirement"]),
                         obs["suggested_action"],
                         float(obs.get("confidence", 1.0)),
                         obs.get("status", "Pending officer review"),
@@ -196,6 +205,12 @@ class Database:
             for r in rows:
                 item = dict(r)
                 item["evidence"] = json.loads(item.pop("evidence_json"))
+                raw_req = item.get("requirement", "")
+                if isinstance(raw_req, str) and raw_req.startswith("{"):
+                    try:
+                        item["requirement"] = json.loads(raw_req)
+                    except json.JSONDecodeError:
+                        pass
                 result.append(item)
             return result
 
@@ -204,17 +219,25 @@ class Database:
             row = conn.execute("SELECT * FROM observations WHERE id = ?", (obs_id,)).fetchone()
             if not row:
                 return None
+            old_status = row["status"]
+            now = _utc_now()
             conn.execute(
                 "UPDATE observations SET status = ?, updated_at = ? WHERE id = ?",
-                (status, _utc_now(), obs_id),
+                (status, now, obs_id),
             )
             conn.execute(
-                "INSERT INTO audit_log (project_id, observation_id, actor, action, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (row["project_id"], obs_id, actor, f"status:{status}", comment, _utc_now()),
+                "INSERT INTO audit_log (project_id, observation_id, actor, action, old_status, new_status, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (row["project_id"], obs_id, actor, f"status:{status}", old_status, status, comment, now),
             )
             updated = conn.execute("SELECT * FROM observations WHERE id = ?", (obs_id,)).fetchone()
             item = dict(updated)
             item["evidence"] = json.loads(item.pop("evidence_json"))
+            raw_req = item.get("requirement", "")
+            if isinstance(raw_req, str) and raw_req.startswith("{"):
+                try:
+                    item["requirement"] = json.loads(raw_req)
+                except json.JSONDecodeError:
+                    pass
             return item
 
     def log_audit(self, project_id: str, action: str, observation_id: str | None = None, comment: str = "", actor: str = "system") -> None:

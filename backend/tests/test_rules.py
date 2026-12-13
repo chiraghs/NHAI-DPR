@@ -44,7 +44,8 @@ class TestRules(unittest.TestCase):
         self.assertEqual(len(built), 2)
         self.assertEqual(built[0].id, "OBS-0001")
         self.assertEqual(built[1].id, "OBS-0002")
-        self.assertEqual(built[1].requirement, "Clause reference pending verification")
+        self.assertEqual(built[1].requirement.type, "pending_verification")
+        self.assertEqual(built[1].requirement.text, "Clause reference pending verification")
 
     def test_pdf_text_block_chainage_fallback(self) -> None:
         blocks = [

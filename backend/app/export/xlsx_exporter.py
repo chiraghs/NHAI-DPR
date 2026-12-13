@@ -39,7 +39,7 @@ def export_observations_xlsx(observations: list[Observation], output_path: str) 
         cell.fill = header_fill
 
     for obs in observations:
-        ev_str = "; ".join(f"{e.doc} p.{e.page} ({e.ref or '-'}): {e.value}" for e in obs.evidence)
+        ev_str = "; ".join(f"{e.doc} [{e.chapter}] p.{e.page} ({e.ref or '-'}): {e.value}" for e in obs.evidence)
         ws.append(
             [
                 obs.id,
@@ -48,7 +48,7 @@ def export_observations_xlsx(observations: list[Observation], output_path: str) 
                 obs.title,
                 obs.finding,
                 ev_str,
-                obs.requirement,
+                f"[{obs.requirement.type}] {obs.requirement.text}",
                 obs.suggested_action,
                 obs.confidence,
                 obs.status,
