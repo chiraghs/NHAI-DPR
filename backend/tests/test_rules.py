@@ -102,3 +102,42 @@ class TestRules(unittest.TestCase):
             self.assertEqual(runs[0]["status"], "done_with_warnings")
             warnings = runs[0]["details"].get("warnings", [])
             self.assertTrue(any("extraction failed on page 1" in w for w in warnings))
+
+    def test_document_page_image_endpoint(self) -> None:
+        try:
+            import pymupdf  # noqa: F401
+            from fastapi.testclient import TestClient
+        except ImportError:
+            self.skipTest("pymupdf or httpx/TestClient not installed")
+
+        from app.main import app
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pdfs = generate_synthetic_pdfs(Path(tmpdir))
+            boq_pdf = pdfs[0]
+            doc_id = "doc-img-test-001"
+            db.add_document(
+                {
+                    "doc_id": doc_id,
+                    "project_id": "TEST-IMG",
+                    "filename": boq_pdf.name,
+                    "category": "boq",
+                    "stored_path": str(boq_pdf),
+                    "page_count": 1,
+                }
+            )
+
+            client = TestClient(app)
+            ok_resp = client.get(f"/api/v1/documents/{doc_id}/pages/1/image?bbox=36,64,250,120")
+            self.assertEqual(ok_resp.status_code, 200)
+            self.assertEqual(ok_resp.headers["content-type"], "image/png")
+            self.assertTrue(ok_resp.content.startswith(b"\x89PNG"))
+
+            bad_doc = client.get("/api/v1/documents/nonexistent-doc/pages/1/image")
+            self.assertEqual(bad_doc.status_code, 404)
+
+            bad_page = client.get(f"/api/v1/documents/{doc_id}/pages/99/image")
+            self.assertEqual(bad_page.status_code, 404)
+
+            bad_bbox = client.get(f"/api/v1/documents/{doc_id}/pages/1/image?bbox=not,four,nums")
+            self.assertEqual(bad_bbox.status_code, 400)

@@ -1,4 +1,4 @@
-import { fetchObservations, getExportUrl, submitReviewAction, uploadDprFiles } from "./api.js";
+import { fetchDocuments, fetchObservations, getExportUrl, submitReviewAction, uploadDprFiles } from "./api.js";
 import { DEFAULT_OBSERVATIONS } from "./config.js";
 import { renderEvidencePanel } from "./evidence.js";
 
@@ -9,6 +9,7 @@ if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
 let observations = structuredClone(DEFAULT_OBSERVATIONS);
 let selectedId = observations[0].id;
 let backendOnline = false;
+let docMap = {};
 const auditEntries = [];
 
 function setupResponsiveNav() {
@@ -103,7 +104,7 @@ function renderTable() {
 function renderEvidence() {
   const panel = document.getElementById("evidence-detail");
   const obs = observations.find((item) => item.id === selectedId) ?? observations[0];
-  renderEvidencePanel(panel, obs);
+  renderEvidencePanel(panel, obs, { docMap, online: backendOnline });
 }
 
 function recordAudit(message) {
@@ -221,11 +222,18 @@ async function syncBackend() {
       observations = data;
       selectedId = observations[0].id;
     }
+    try {
+      const docs = await fetchDocuments();
+      docMap = Object.fromEntries((docs || []).map((d) => [d.filename, d.doc_id]));
+    } catch {
+      docMap = {};
+    }
     backendOnline = true;
     statusEl.textContent = "API: Connected";
     statusEl.className = "pill pill-green";
   } catch {
     backendOnline = false;
+    docMap = {};
     statusEl.textContent = "API: Offline Preview";
     statusEl.className = "pill pill-neutral";
   }

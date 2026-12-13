@@ -30,6 +30,20 @@ export async function uploadDprFiles(projectId, files) {
   return res.json();
 }
 
+export async function fetchDocuments() {
+  const res = await fetch(`${API_BASE}/documents`, { signal: AbortSignal.timeout(2500) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+export function getEvidenceImageUrl(docId, page, bbox) {
+  const base = `${API_BASE}/documents/${encodeURIComponent(docId)}/pages/${encodeURIComponent(page)}/image`;
+  if (Array.isArray(bbox) && bbox.length === 4) {
+    return `${base}?bbox=${bbox.join(",")}`;
+  }
+  return base;
+}
+
 export function getExportUrl(fmt) {
   return `${API_BASE}/export/${fmt}`;
 }

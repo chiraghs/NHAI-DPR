@@ -12,6 +12,7 @@ class EvidenceItem(BaseModel):
     ref: str | None = None
     value: str
     bbox: list[float] | None = None
+    doc_id: str | None = None
 
 
 class Observation(BaseModel):
