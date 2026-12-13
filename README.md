@@ -4,20 +4,31 @@ Evidence-linked, deterministic-first DPR review platform for the **National High
 
 ## Design Principles
 
-1. **Rules decide, LLMs assist.** Deterministic checks produce findings; the LLM only extracts unstructured text, matches entities, retrieves clauses, and drafts wording.
-2. **Every number is traceable.** No finding exists without a document, page, bounding box (`bbox`), and extracted value.
-3. **Grounding check.** Any numeric value or reference returned by the LLM must appear verbatim in the source evidence, or it is rejected.
+1. **Rules decide, LLMs assist.** Deterministic checks produce findings; the LLM helper modules are bounded to extraction, matching, and wording (not yet wired into the pipeline).
+2. **Every number is traceable.** Findings from PDFs record `doc`, `page`, `ref`, and `bbox`; findings from Excel record `sheet` and `cell` references.
+3. **Grounding check.** `app/llm/grounding.py` rejects any drafted text containing numeric tokens not found verbatim in the source evidence.
 4. **Human in the loop.** All generated outputs are marked *"Machine-generated, for officer review."*
-5. **Data restriction & local deployment.** Sample DPRs are restricted and must not be shared externally. The architecture prioritizes a **local LLM** (e.g., Qwen or Llama via Ollama) with optional cloud API confirmation, making it directly deployable inside NHAI infrastructure.
+5. **Data restriction & local deployment.** Sample DPRs are restricted and must not be shared externally. Configuration defaults to a local LLM via Ollama (`qwen2.5:14b`).
 
-## Architecture Pipeline
+## Implemented Pipeline
 
 ```
-Upload → Classify → Extract (PDF / Excel / OCR / Drawings) → Normalize
-  → Entity Builders → Rule Engine + LLM-Assisted Matching
-  → Observation Builder (severity, evidence, clause, action)
-  → SQLite Store & Audit Log → Review UI → Export (JSON / CSV / XLSX)
+Upload → Classify → Extract (PDF tables/blocks & Excel) → Normalize
+  → Entity Builders → Rule Engine (chainage, BOQ, cross-doc, completeness, provisional geometry)
+  → Observation Builder (severity, evidence, clause status, action)
+  → SQLite Store & Audit Log → Review UI (PDF page image + Excel sheet/cell)
+  → Export (JSON / CSV / XLSX)
 ```
+
+## Not Implemented (Future Scope)
+
+- **OCR** for scanned PDFs (`app/extract/ocr.py` is a placeholder hook)
+- **DXF / GAD drawing parsing** (`app/extract/drawing_extractor.py` is a placeholder hook)
+- **Vector clause retrieval** (FAISS / Chroma)
+- **PDF and DOCX export** (only **JSON**, **CSV**, and **XLSX** are implemented)
+- **Verified IRC/MoRTH geometry thresholds** (`app/knowledge/clauses.yaml` holds placeholders; affected findings show `"Clause reference pending verification"`)
+
+See [backend/docs/LIMITATIONS.md](backend/docs/LIMITATIONS.md) for the full honest status.
 
 ## Repository Layout
 
@@ -30,19 +41,19 @@ NHAI-DPR/
 │       └── styles/             # main.css
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/             # health, dpr, projects, documents, observations, export
+│   │   ├── api/v1/             # health, dpr, projects, documents (+ page image), observations, export
 │   │   ├── core/               # config.py, db.py (SQLite3 + audit_log)
 │   │   ├── ingest/             # classifier.py, upload.py, pipeline.py
-│   │   ├── extract/            # pdf, table, excel, ocr, drawing extractors
+│   │   ├── extract/            # pdf, table, excel extractors; ocr & drawing hooks
 │   │   ├── normalize/          # chainage, units, structure names, Indian numbers
-│   │   ├── entities/           # models.py, builders.py
-│   │   ├── rules/              # chainage, boq, geometry, completeness, crossdoc
-│   │   ├── knowledge/          # Versioned IRC/MoRTH YAML clause library
+│   │   ├── entities/           # models.py, builders.py (header synonym maps + regex fallback)
+│   │   ├── rules/              # chainage, boq, geometry (provisional), completeness, crossdoc
+│   │   ├── knowledge/          # clauses.yaml (placeholder references)
 │   │   ├── llm/                # client.py (Ollama), prompts.py, grounding.py
 │   │   ├── observations/       # models.py, builder.py, severity.py
 │   │   └── export/             # JSON, CSV, and XLSX exporters
 │   ├── scripts/                # make_synthetic_dpr.py, evaluate.py
-│   ├── tests/                  # Unit tests for normalizers, rules, and grounding
+│   ├── tests/                  # Unit tests for normalizers, rules, PDF pipeline, image endpoint, grounding
 │   ├── docs/                   # AUDIT, ARCHITECTURE, VALIDATION_LOGIC, EVALUATION, LIMITATIONS
 │   └── samples/outputs/        # Sample machine-generated findings (no restricted source data)
 ├── .gitignore
@@ -66,7 +77,7 @@ Run tests and synthetic evaluation:
 
 ```bash
 cd backend
-python3 -m unittest discover -s tests -v
+python3 -m pytest -v
 python3 scripts/evaluate.py
 ```
 

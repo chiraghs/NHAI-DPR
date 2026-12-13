@@ -17,11 +17,17 @@ def load_clause_library() -> dict[str, dict[str, Any]]:
 
 
 def lookup_requirement(rule_id: str, fallback: str = "NHAI DPR Guidelines") -> str:
-    """Resolve requirement string from the versioned YAML clause library."""
+    """Resolve requirement string from the versioned YAML clause library.
+
+    Returns 'Clause reference pending verification' whenever clauses.yaml holds a placeholder.
+    """
     library = load_clause_library()
     entry = library.get(rule_id)
     if entry and entry.get("source"):
-        return str(entry["source"])
+        source = str(entry["source"]).strip()
+        if "<fill" in source.lower() or "<" in source and ">" in source:
+            return "Clause reference pending verification"
+        return source
     return fallback
 
 
