@@ -145,3 +145,35 @@ def generate_synthetic_pdfs(output_dir: Path) -> list[Path]:
 if __name__ == "__main__":
     data = build_synthetic_gold_set()
     print(f"Synthetic gold set ready with {len(data['expected_titles'])} injected error types.")
+
+
+def build_synthetic_extended_workbook(output_path: Path) -> Path:
+    """Create a tiny synthetic workbook with XL-001, XL-003 (hardcoded constant), XL-004 (broken RECAP), and CV-001."""
+    import openpyxl  # type: ignore
+
+    wb = openpyxl.Workbook()
+    # Abs-MCW with wrong Qty*Rate AND a hardcoded constant in formula column D
+    ws_abs = wb.active
+    ws_abs.title = "Abs-MCW(RE)"
+    ws_abs.append(["Sr. No.", "Quantity", "Rate", "Amount"])
+    ws_abs.append([1, 100, 50, "=B2*C2"])
+    ws_abs.append([2, 200, 50, "=B3*C3"])
+    ws_abs.append([3, 300, 50, "=B4*C4"])
+    ws_abs.append([4, 150, 50, 9999])  # Hardcoded constant + wrong amount (XL-001 + XL-003)
+
+    # RECAP with broken total
+    ws_rec = wb.create_sheet("RECAP (HAM)")
+    ws_rec.append(["Sr. No.", "Description", "Amount (Rs.)", "Amount (Rs. Cr.)"])
+    ws_rec.append([1, "Earthwork", 10000000, 1.0])
+    ws_rec.append([2, "Pavement", 20000000, 2.0])
+    ws_rec.append([3, "Total", 35000000, 3.5])  # Should be 30000000 (XL-004)
+
+    # HCR curve sheet with wrong curve length (CV-001)
+    ws_hcr = wb.create_sheet("HCR Data")
+    ws_hcr.append(["Type", "Radius", "Delta", "Length", "Start Station", "End Station"])
+    ws_hcr.append(["Curve", 500, 30, 310.0, "10+000", "10+310"])  # pi*500*30/180 = 261.80 (CV-001)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(output_path)
+    wb.close()
+    return output_path

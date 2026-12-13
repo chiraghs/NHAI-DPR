@@ -13,6 +13,8 @@ class EvidenceItem(BaseModel):
     value: str
     bbox: list[float] | None = None
     doc_id: str | None = None
+    extraction_method: str = "native"
+    ocr_confidence: float | None = None
 
 
 class Observation(BaseModel):
@@ -27,3 +29,4 @@ class Observation(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     status: ReviewStatus = "Pending officer review"
     notice: str = "Machine-generated, for officer review."
+    extraction_method: str = "native"

@@ -30,6 +30,12 @@ export async function uploadDprFiles(projectId, files) {
   return res.json();
 }
 
+export async function fetchCapabilities() {
+  const res = await fetch(`${API_BASE}/capabilities`, { signal: AbortSignal.timeout(2000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function fetchDocuments() {
   const res = await fetch(`${API_BASE}/documents`, { signal: AbortSignal.timeout(2500) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

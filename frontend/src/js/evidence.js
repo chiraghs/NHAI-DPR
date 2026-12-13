@@ -46,6 +46,7 @@ export function renderEvidencePanel(panel, obs, options = {}) {
           <p class="doc-name">${ev.doc} &middot; Page ${ev.page}</p>
           <p>Ref: ${ev.ref ?? "—"}</p>
           <p>Extracted: <code>${ev.value}</code></p>
+          ${ev.extraction_method === "ocr" ? `<span class="pill pill-saffron">OCR, confidence ${Math.round((ev.ocr_confidence ?? obs.confidence ?? 0) * 100)}%</span>` : ""}
           ${ev.bbox ? `<span class="bbox-chip">bbox: [${ev.bbox.join(", ")}]</span>` : ""}
         </div>
         <div class="evidence-preview">${imageHtml}</div>

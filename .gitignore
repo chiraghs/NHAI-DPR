@@ -27,3 +27,9 @@ frontend/dist/
 .vscode/
 .idea/
 *.log
+
+# Local inventory script (contains local sample path)
+inventory.py
+peek.py
+peek_pp.py
+*.findings.json

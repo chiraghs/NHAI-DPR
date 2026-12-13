@@ -1,4 +1,4 @@
-import { fetchDocuments, fetchObservations, getExportUrl, submitReviewAction, uploadDprFiles } from "./api.js";
+import { fetchCapabilities, fetchDocuments, fetchObservations, getExportUrl, submitReviewAction, uploadDprFiles } from "./api.js";
 import { DEFAULT_OBSERVATIONS } from "./config.js";
 import { renderEvidencePanel } from "./evidence.js";
 
@@ -216,6 +216,7 @@ function setupExports() {
 
 async function syncBackend() {
   const statusEl = document.getElementById("api-status");
+  const ocrEl = document.getElementById("ocr-status");
   try {
     const data = await fetchObservations();
     if (Array.isArray(data) && data.length > 0) {
@@ -228,12 +229,26 @@ async function syncBackend() {
     } catch {
       docMap = {};
     }
+    if (ocrEl) {
+      try {
+        const caps = await fetchCapabilities();
+        ocrEl.textContent = caps.ocr ? "OCR: available" : "OCR: off";
+        ocrEl.className = caps.ocr ? "pill pill-green" : "pill pill-neutral";
+      } catch {
+        ocrEl.textContent = "OCR: off";
+        ocrEl.className = "pill pill-neutral";
+      }
+    }
     backendOnline = true;
     statusEl.textContent = "API: Connected";
     statusEl.className = "pill pill-green";
   } catch {
     backendOnline = false;
     docMap = {};
+    if (ocrEl) {
+      ocrEl.textContent = "OCR: off";
+      ocrEl.className = "pill pill-neutral";
+    }
     statusEl.textContent = "API: Offline Preview";
     statusEl.className = "pill pill-neutral";
   }

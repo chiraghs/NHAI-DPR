@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Any
 
 from pydantic import BaseModel
 
@@ -13,12 +12,15 @@ class TextBlock(BaseModel):
     text: str
 
 
-def extract_pdf_blocks_with_warnings(pdf_path: str) -> tuple[list[TextBlock], int, list[str]]:
-    """Extract text blocks with bounding boxes using PyMuPDF, recording per-page warnings."""
+def extract_pdf_blocks_with_warnings(
+    pdf_path: str,
+    low_text_threshold: int = 50,
+) -> tuple[list[TextBlock], int, list[str]]:
+    """Extract text blocks page-by-page using PyMuPDF, recording low-text and failure warnings."""
     try:
-        import fitz  # type: ignore
+        import pymupdf  # type: ignore
     except ImportError:
-        return [], 0, ["PyMuPDF (fitz) is not installed"]
+        return [], 0, ["PyMuPDF is not installed"]
 
     blocks: list[TextBlock] = []
     warnings: list[str] = []
@@ -26,9 +28,9 @@ def extract_pdf_blocks_with_warnings(pdf_path: str) -> tuple[list[TextBlock], in
     page_count = 0
 
     try:
-        document = fitz.open(pdf_path)
+        document = pymupdf.open(pdf_path)
     except Exception as exc:
-        return [], 0, [f"{doc_name}: extraction failed on page 1 ({exc})"]
+        return [], 0, [f"{doc_name}: extraction failed on page 1 ({type(exc).__name__})"]
 
     with document:
         page_count = len(document)
@@ -36,9 +38,11 @@ def extract_pdf_blocks_with_warnings(pdf_path: str) -> tuple[list[TextBlock], in
             page_num = page_index + 1
             try:
                 page = document[page_index]
+                page_chars = 0
                 for x0, y0, x1, y1, text, *_ in page.get_text("blocks"):
                     cleaned = str(text).strip()
                     if cleaned:
+                        page_chars += len(cleaned)
                         blocks.append(
                             TextBlock(
                                 doc=doc_name,
@@ -47,13 +51,15 @@ def extract_pdf_blocks_with_warnings(pdf_path: str) -> tuple[list[TextBlock], in
                                 text=cleaned,
                             )
                         )
+                if page_chars < low_text_threshold:
+                    warnings.append(f"{doc_name}: low-text page {page_num} ({page_chars} chars)")
             except Exception as exc:
-                warnings.append(f"{doc_name}: extraction failed on page {page_num} ({exc})")
+                warnings.append(f"{doc_name}: extraction failed on page {page_num} ({type(exc).__name__})")
 
     return blocks, page_count, warnings
 
 
 def extract_pdf_blocks(pdf_path: str) -> list[TextBlock]:
-    """Extract text blocks with bounding boxes using PyMuPDF (fitz) when available."""
+    """Extract text blocks with bounding boxes using PyMuPDF when available."""
     blocks, _, _ = extract_pdf_blocks_with_warnings(pdf_path)
     return blocks

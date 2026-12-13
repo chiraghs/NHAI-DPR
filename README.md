@@ -20,9 +20,10 @@ Upload → Classify → Extract (PDF tables/blocks & Excel) → Normalize
   → Export (JSON / CSV / XLSX)
 ```
 
-## Not Implemented (Future Scope)
+## Not Implemented / Optional (Future Scope)
 
-- **OCR** for scanned PDFs (`app/extract/ocr.py` is a placeholder hook)
+- **OCR** for scanned PDFs is **optional and off by default** (`OCR_ENABLED=false`), requires the local **Tesseract** binary (`backend/requirements-ocr.txt`), is **not available in the hosted demo**, and was tested on synthetic pages only; OCR accuracy on real drawings is not claimed unless measured.
+- **Large drawing PDFs** (e.g., Plan & Profile / Road Furniture sets) are processed page-by-page locally; the hosted demo cannot accept files of this size.
 - **DXF / GAD drawing parsing** (`app/extract/drawing_extractor.py` is a placeholder hook)
 - **Vector clause retrieval** (FAISS / Chroma)
 - **PDF and DOCX export** (only **JSON**, **CSV**, and **XLSX** are implemented)
